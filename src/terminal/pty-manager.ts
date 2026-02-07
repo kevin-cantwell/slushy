@@ -61,20 +61,29 @@ function isShellCommand(command: string): boolean {
   return parts.length === 1 && LOGIN_SHELLS.has(base);
 }
 
+/**
+ * Resolve the command into a shell + args pair.
+ * - Bare shell names (bash, zsh, etc.) → user's $SHELL -l (interactive login)
+ * - Other commands → user's $SHELL -l -c "command" (inherits full env)
+ */
+function resolveCommand(command: string): { cmd: string; args: string[] } {
+  const userShell = process.env.SHELL || '/bin/bash';
+
+  if (!command || isShellCommand(command)) {
+    // Interactive shell — use the user's shell as a login shell
+    return { cmd: userShell, args: ['-l'] };
+  }
+
+  // Non-shell command — run through user's login shell so PATH, aliases, etc. work
+  return { cmd: userShell, args: ['-l', '-c', command] };
+}
+
 function spawnNodePty(
   command: string,
   cols: number,
   rows: number,
 ): PtyInstance | null {
-  const shell = command || process.env.SHELL || 'bash';
-  const parts = shell.split(/\s+/);
-  const cmd = parts[0];
-  let cmdArgs = parts.slice(1);
-
-  // Spawn bare shells as login shells so they source profile/rc files
-  if (isShellCommand(shell) && !cmdArgs.includes('-l') && !cmdArgs.includes('--login')) {
-    cmdArgs = ['-l', ...cmdArgs];
-  }
+  const { cmd, args: cmdArgs } = resolveCommand(command);
 
   try {
     const spawnFn = nodePty.spawn || nodePty.default?.spawn;
@@ -113,10 +122,7 @@ function spawnNodePty(
 }
 
 function spawnChildProcess(command: string): PtyInstance | null {
-  const shell = command || process.env.SHELL || 'bash';
-  const parts = shell.split(/\s+/);
-  const cmd = parts[0];
-  const cmdArgs = parts.slice(1);
+  const { cmd, args: cmdArgs } = resolveCommand(command);
 
   try {
     const child: ChildProcess = cpSpawn(cmd, cmdArgs, {
