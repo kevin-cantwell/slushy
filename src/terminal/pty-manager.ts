@@ -74,8 +74,8 @@ function resolveCommand(command: string): { cmd: string; args: string[] } {
     return { cmd: userShell, args: ['-l'] };
   }
 
-  // Non-shell command — run through user's login shell so PATH, aliases, etc. work
-  return { cmd: userShell, args: ['-l', '-c', command] };
+  // Non-shell command — run it, then drop into an interactive shell
+  return { cmd: userShell, args: ['-l', '-c', `${command}; exec ${userShell} -l`] };
 }
 
 function spawnNodePty(

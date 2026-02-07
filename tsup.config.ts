@@ -7,6 +7,7 @@ export default defineConfig({
   outDir: 'dist',
   clean: true,
   sourcemap: true,
+  external: ['node-pty', '@xterm/headless'],
   banner: {
     js: '#!/usr/bin/env node',
   },

@@ -4,7 +4,7 @@
     "title": "Slushy Demo",
     "author": "Kevin",
     "created": "2026-02-07T00:00:00Z",
-    "modified": "2026-02-07T00:00:00Z"
+    "modified": "2026-02-07T18:47:35.257Z"
   },
   "theme": {
     "bg": "#1e1e2e",
@@ -24,8 +24,23 @@
           "width": 70,
           "height": 20,
           "content": [
-            { "text": "Welcome to ", "bold": true },
-            { "text": "Slushy", "bold": true, "italic": true, "fg": "#89b4fa" }
+            {
+              "text": "Welcome to ",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false
+            },
+            {
+              "text": "Slushy",
+              "bold": true,
+              "italic": true,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#89b4fa"
+            }
           ],
           "bg": null,
           "align": "center",
@@ -40,7 +55,15 @@
           "width": 60,
           "height": 10,
           "content": [
-            { "text": "Terminal presentations, reimagined.", "italic": true, "fg": "#a6adc8" }
+            {
+              "text": "Terminal presentations, reimagined.",
+              "bold": false,
+              "italic": true,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#a6adc8"
+            }
           ],
           "bg": null,
           "align": "center",
@@ -71,7 +94,15 @@
           "width": 80,
           "height": 10,
           "content": [
-            { "text": "Features", "bold": true, "fg": "#89b4fa" }
+            {
+              "text": "Features",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#89b4fa"
+            }
           ],
           "bg": null,
           "align": "center",
@@ -97,8 +128,23 @@
           "width": 24,
           "height": 30,
           "content": [
-            { "text": "Rich Text\n\n", "bold": true, "fg": "#89b4fa" },
-            { "text": "Bold, italic, underline, colors — full inline formatting." }
+            {
+              "text": "Rich Text\n\n",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#89b4fa"
+            },
+            {
+              "text": "Bold, italic, underline, colors — full inline formatting.",
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false
+            }
           ],
           "bg": null,
           "align": "center",
@@ -124,8 +170,23 @@
           "width": 24,
           "height": 30,
           "content": [
-            { "text": "Live Terminals\n\n", "bold": true, "fg": "#a6e3a1" },
-            { "text": "Embed interactive shells, REPLs, and commands right in your slides." }
+            {
+              "text": "Live Terminals\n\n",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#a6e3a1"
+            },
+            {
+              "text": "Embed interactive shells, REPLs, and commands right in your slides.",
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false
+            }
           ],
           "bg": null,
           "align": "center",
@@ -151,8 +212,23 @@
           "width": 24,
           "height": 30,
           "content": [
-            { "text": "WYSIWYG\n\n", "bold": true, "fg": "#f9e2af" },
-            { "text": "Edit visually with mouse and keyboard. What you see is what you present." }
+            {
+              "text": "WYSIWYG\n\n",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#f9e2af"
+            },
+            {
+              "text": "Edit visually with mouse and keyboard. What you see is what you present.",
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false
+            }
           ],
           "bg": null,
           "align": "center",
@@ -172,7 +248,15 @@
           "width": 80,
           "height": 8,
           "content": [
-            { "text": "Live Terminal Demo", "bold": true, "fg": "#89b4fa" }
+            {
+              "text": "Live Terminal Demo",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strikethrough": false,
+              "dim": false,
+              "fg": "#89b4fa"
+            }
           ],
           "bg": null,
           "align": "center",
@@ -197,7 +281,42 @@
           "y": 18,
           "width": 86,
           "height": 70,
-          "command": "bash",
+          "command": "dotmatrix -h",
+          "mode": "interactive"
+        }
+      ]
+    },
+    {
+      "bg": null,
+      "elements": [
+        {
+          "type": "terminal",
+          "id": "el_dQPcFh-0",
+          "x": 4,
+          "y": 1,
+          "width": 27,
+          "height": 33,
+          "command": "dotmatrix -i ~/Downloads/gatsby.gif",
+          "mode": "interactive"
+        },
+        {
+          "type": "terminal",
+          "id": "el_A19BVdq5",
+          "x": 23,
+          "y": 10,
+          "width": 43,
+          "height": 60,
+          "command": "dotmatrix -i ~/Downloads/gatsby.gif",
+          "mode": "interactive"
+        },
+        {
+          "type": "terminal",
+          "id": "el_cUO8zryc",
+          "x": 4,
+          "y": 42,
+          "width": 25,
+          "height": 35,
+          "command": "dotmatrix -i ~/Downloads/gatsby.gif",
           "mode": "interactive"
         }
       ]
