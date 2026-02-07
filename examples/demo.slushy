@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "Slushy Demo",
+    "author": "Kevin",
+    "created": "2026-02-07T00:00:00Z",
+    "modified": "2026-02-07T00:00:00Z"
+  },
+  "theme": {
+    "bg": "#1e1e2e",
+    "fg": "#cdd6f4",
+    "accent": "#89b4fa",
+    "dimBg": "#313244"
+  },
+  "slides": [
+    {
+      "bg": null,
+      "elements": [
+        {
+          "type": "text",
+          "id": "el_title",
+          "x": 15,
+          "y": 15,
+          "width": 70,
+          "height": 20,
+          "content": [
+            { "text": "Welcome to ", "bold": true },
+            { "text": "Slushy", "bold": true, "italic": true, "fg": "#89b4fa" }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "center",
+          "border": "rounded"
+        },
+        {
+          "type": "text",
+          "id": "el_subtitle",
+          "x": 20,
+          "y": 45,
+          "width": 60,
+          "height": 10,
+          "content": [
+            { "text": "Terminal presentations, reimagined.", "italic": true, "fg": "#a6adc8" }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "center",
+          "border": "none"
+        },
+        {
+          "type": "rect",
+          "id": "el_divider",
+          "x": 30,
+          "y": 40,
+          "width": 40,
+          "height": 2,
+          "bg": "#89b4fa",
+          "border": "none",
+          "borderColor": null
+        }
+      ]
+    },
+    {
+      "bg": null,
+      "elements": [
+        {
+          "type": "text",
+          "id": "el_features_title",
+          "x": 10,
+          "y": 5,
+          "width": 80,
+          "height": 10,
+          "content": [
+            { "text": "Features", "bold": true, "fg": "#89b4fa" }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "center",
+          "border": "none"
+        },
+        {
+          "type": "rect",
+          "id": "el_feat1_bg",
+          "x": 5,
+          "y": 20,
+          "width": 28,
+          "height": 35,
+          "bg": "#313244",
+          "border": "rounded",
+          "borderColor": "#89b4fa"
+        },
+        {
+          "type": "text",
+          "id": "el_feat1",
+          "x": 7,
+          "y": 22,
+          "width": 24,
+          "height": 30,
+          "content": [
+            { "text": "Rich Text\n\n", "bold": true, "fg": "#89b4fa" },
+            { "text": "Bold, italic, underline, colors — full inline formatting." }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "top",
+          "border": "none"
+        },
+        {
+          "type": "rect",
+          "id": "el_feat2_bg",
+          "x": 36,
+          "y": 20,
+          "width": 28,
+          "height": 35,
+          "bg": "#313244",
+          "border": "rounded",
+          "borderColor": "#a6e3a1"
+        },
+        {
+          "type": "text",
+          "id": "el_feat2",
+          "x": 38,
+          "y": 22,
+          "width": 24,
+          "height": 30,
+          "content": [
+            { "text": "Live Terminals\n\n", "bold": true, "fg": "#a6e3a1" },
+            { "text": "Embed interactive shells, REPLs, and commands right in your slides." }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "top",
+          "border": "none"
+        },
+        {
+          "type": "rect",
+          "id": "el_feat3_bg",
+          "x": 67,
+          "y": 20,
+          "width": 28,
+          "height": 35,
+          "bg": "#313244",
+          "border": "rounded",
+          "borderColor": "#f9e2af"
+        },
+        {
+          "type": "text",
+          "id": "el_feat3",
+          "x": 69,
+          "y": 22,
+          "width": 24,
+          "height": 30,
+          "content": [
+            { "text": "WYSIWYG\n\n", "bold": true, "fg": "#f9e2af" },
+            { "text": "Edit visually with mouse and keyboard. What you see is what you present." }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "top",
+          "border": "none"
+        }
+      ]
+    },
+    {
+      "bg": null,
+      "elements": [
+        {
+          "type": "text",
+          "id": "el_demo_title",
+          "x": 10,
+          "y": 3,
+          "width": 80,
+          "height": 8,
+          "content": [
+            { "text": "Live Terminal Demo", "bold": true, "fg": "#89b4fa" }
+          ],
+          "bg": null,
+          "align": "center",
+          "valign": "center",
+          "border": "none"
+        },
+        {
+          "type": "rect",
+          "id": "el_term_bg",
+          "x": 5,
+          "y": 15,
+          "width": 90,
+          "height": 75,
+          "bg": "#181825",
+          "border": "rounded",
+          "borderColor": "#585b70"
+        },
+        {
+          "type": "terminal",
+          "id": "el_term",
+          "x": 7,
+          "y": 18,
+          "width": 86,
+          "height": 70,
+          "command": "bash",
+          "mode": "interactive"
+        }
+      ]
+    }
+  ]
+}

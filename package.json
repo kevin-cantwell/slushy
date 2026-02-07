@@ -1,0 +1,33 @@
+{
+  "name": "slushy",
+  "version": "0.1.0",
+  "description": "Terminal-based WYSIWYG presentation editor",
+  "type": "module",
+  "bin": {
+    "slushy": "./dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsup",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "terminal",
+    "presentation",
+    "slides",
+    "tui"
+  ],
+  "author": "Kevin",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "commander": "^14.0.3",
+    "nanoid": "^5.1.6",
+    "tsup": "^8.5.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "^25.2.1"
+  }
+}
