@@ -122,6 +122,7 @@ export function paintTextBox(
   canvas: Rect,
   theme: { fg: string; bg: string; accent: string },
   cursor?: { offset: number } | null,
+  showGuide: boolean = false,
 ): void {
   const rect = elementToCanvasRect(el.x, el.y, el.width, el.height, canvas);
 
@@ -135,6 +136,25 @@ export function paintTextBox(
   const hasBorder = el.border !== 'none';
   if (hasBorder) {
     paintBorder(buf, rect, el.border, theme.fg, bgColor);
+  }
+
+  // Draw dim guide border for text boxes with no visible border (edit mode only)
+  if (!hasBorder && showGuide) {
+    const guideFg = '#585b70';
+    for (let c = rect.col; c < rect.col + rect.cols; c++) {
+      const ch = (c % 2 === 0) ? '·' : ' ';
+      buf.writeChar(c, rect.row, ch, guideFg, bgColor);
+      if (rect.rows > 1) {
+        buf.writeChar(c, rect.row + rect.rows - 1, ch, guideFg, bgColor);
+      }
+    }
+    for (let r = rect.row + 1; r < rect.row + rect.rows - 1; r++) {
+      const ch = (r % 2 === 0) ? '·' : ' ';
+      buf.writeChar(rect.col, r, ch, guideFg, bgColor);
+      if (rect.cols > 1) {
+        buf.writeChar(rect.col + rect.cols - 1, r, ch, guideFg, bgColor);
+      }
+    }
   }
 
   // Inner area (inside border)
@@ -312,14 +332,11 @@ export function paintTextBox(
       const absCol = innerCol + startColForLine + cursorCol;
       const absRow = innerRow + rowIdx;
       if (absCol < innerCol + innerCols && absRow < innerRow + innerRows) {
-        // Invert the cell at cursor position
         const cell = buf.cells[absRow]?.[absCol];
         if (cell) {
-          // Swap fg/bg for cursor visibility
-          const tmpFg = cell.bg || theme.bg;
-          const tmpBg = cell.fg || theme.fg;
-          cell.fg = tmpFg;
-          cell.bg = tmpBg;
+          // Accent background with dark text for high-visibility cursor
+          cell.bg = theme.accent;
+          cell.fg = '#1e1e2e';
         }
       }
     }
@@ -388,6 +405,7 @@ export function paintElements(
           canvas,
           theme,
           isEditing ? state.textEditState?.cursor : null,
+          state.mode !== 'presenting' && el.border === 'none',
         );
         break;
       case 'terminal':

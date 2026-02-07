@@ -15,6 +15,7 @@ import { createInitialState } from './core/state.js';
 import { saveFile } from './file/io.js';
 import { Presenter } from './present/presenter.js';
 import { handlePaletteInput, createPaletteState, type PaletteState } from './input/palette.js';
+import { handlePromptInput } from './input/prompt.js';
 import type { SlushyFile } from './types.js';
 
 export class App {
@@ -100,6 +101,13 @@ export class App {
       return;
     }
 
+    // Prompt mode
+    if (this.state.mode === 'prompt' && this.state.promptState) {
+      this.state = handlePromptInput(event, this.state);
+      this.markDirty();
+      return;
+    }
+
     // Present mode has its own input handler
     if (this.state.mode === 'presenting') {
       this.state = this.presenter.handleInput(event, this.state, this.canvas);
@@ -178,6 +186,11 @@ export class App {
     if (this.state.mode === 'command_palette' && this.paletteState) {
       this.renderPalette();
     }
+
+    // Paint prompt in bottom bar
+    if (this.state.mode === 'prompt' && this.state.promptState) {
+      this.renderPrompt();
+    }
   }
 
   private renderPalette(): void {
@@ -221,6 +234,31 @@ export class App {
       this.buf.fillRect(col + 1, itemRow, width - 2, 1, ' ', fg, bg);
       this.buf.writeString(col + 2, itemRow, action.label.slice(0, width - 4), fg, bg, isSelected);
     }
+  }
+
+  private renderPrompt(): void {
+    if (!this.state.promptState) return;
+    const ps = this.state.promptState;
+    const theme = this.state.file.theme;
+    const row = this.buf.rows - 1;
+
+    // Fill bottom bar with prompt
+    this.buf.fillRect(0, row, this.buf.cols, 1, ' ', theme.fg, '#45475a');
+
+    const prefix = ` ${ps.label}: `;
+    this.buf.writeString(0, row, prefix, theme.accent, '#45475a', true);
+    this.buf.writeString(prefix.length, row, ps.value.slice(0, this.buf.cols - prefix.length - 2), theme.fg, '#45475a');
+
+    // Cursor
+    const cursorCol = prefix.length + ps.cursorPos;
+    if (cursorCol < this.buf.cols - 1) {
+      const cursorChar = ps.cursorPos < ps.value.length ? ps.value[ps.cursorPos] : ' ';
+      this.buf.writeChar(cursorCol, row, cursorChar, '#1e1e2e', theme.accent);
+    }
+
+    // Help hint on the right
+    const hint = ' Enter confirm  Esc cancel ';
+    this.buf.writeString(this.buf.cols - hint.length, row, hint, '#a6adc8', '#45475a');
   }
 
   private renderPresenting(): void {

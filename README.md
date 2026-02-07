@@ -69,31 +69,41 @@ npm run dev -- edit deck.slushy
 | `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
 | `Ctrl+K` | Command palette |
 
-### Normal Mode
+### Normal Mode (nothing selected)
 
 | Key | Action |
 |-----|--------|
-| `Ctrl+T` | New text box |
-| `Ctrl+R` | New rectangle |
-| `Ctrl+B` | New terminal box |
-| `Ctrl+P` | Present |
-| `Ctrl+N` | New slide |
-| `Ctrl+D` | Delete slide |
-| `Tab` / `Shift+Tab` | Cycle selection |
+| `T` | New text box |
+| `R` | New rectangle |
+| `B` | New terminal box |
+| `P` | Present |
+| `N` | New slide |
+| `S` | Save |
+| `E` | Edit title |
+| `Tab` | Select first element |
+| `PageUp` / `PageDown` | Previous / next slide |
+
+### Normal Mode (element selected)
+
+| Key | Action |
+|-----|--------|
 | `Arrow keys` | Move selected element |
 | `Shift+Arrow` | Resize selected element |
-| `Enter` | Edit text content |
+| `Enter` | Edit text content / terminal command |
 | `Delete` | Delete element |
+| `f` | Cycle foreground/text color |
+| `g` | Cycle background color |
 | `Ctrl+C` / `Ctrl+V` | Copy / paste element |
 | `[` / `]` | Send backward / bring forward |
-| `PageUp` / `PageDown` | Previous / next slide |
+| `Ctrl+D` | Delete slide |
+| `Tab` / `Shift+Tab` | Cycle selection |
 
 ### Text Editing
 
 | Key | Action |
 |-----|--------|
 | `Ctrl+B` | Toggle bold |
-| `Ctrl+I` | Toggle italic |
+| `Ctrl+I` / `Tab` | Toggle italic |
 | `Ctrl+U` | Toggle underline |
 | `Ctrl+A` | Select all |
 | `Shift+Arrow` | Extend selection |

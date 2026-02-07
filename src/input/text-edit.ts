@@ -31,9 +31,10 @@ export function handleTextEditInput(
       };
     }
 
-    // Formatting toggles
-    if (event.ctrl && (event.key === 'b' || event.key === 'i' || event.key === 'u')) {
-      const attr = event.key === 'b' ? 'bold' : event.key === 'i' ? 'italic' : 'underline';
+    // Formatting toggles: Ctrl+B (bold), Ctrl+U (underline), Tab (italic — Ctrl+I sends 0x09)
+    const isItalicToggle = event.key === 'tab' && !event.shift;
+    if ((event.ctrl && (event.key === 'b' || event.key === 'u')) || isItalicToggle) {
+      const attr = isItalicToggle ? 'italic' : event.key === 'b' ? 'bold' : 'underline';
 
       if (cursor.anchorOffset !== null) {
         // Selection: toggle format on range

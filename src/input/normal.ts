@@ -2,7 +2,7 @@
  * Normal mode input handler.
  */
 
-import type { InputEvent, EditorState, Element, TextElement, RectElement, TerminalElement, CreatingType, Slide } from '../types.js';
+import type { InputEvent, EditorState, Element, TextElement, RectElement, TerminalElement, CreatingType, Slide, Span, Mode } from '../types.js';
 import type { InputContext } from './router.js';
 import { hitTest, getNextElementId, hitTestEdge } from '../core/selection.js';
 import { getCurrentSlide, getSelectedElement, generateId, clampElement, updateSlide, updateElement } from '../core/state.js';
@@ -15,7 +15,29 @@ import {
   AddSlideCommand,
   DeleteSlideCommand,
 } from '../core/commands/element.js';
+import { SetTextContentCommand, ChangePropertyCommand } from '../core/commands/text.js';
 import { cellToPercent } from '../renderer/layout.js';
+
+// Catppuccin Mocha preset colors for cycling
+const PRESET_COLORS: (string | null)[] = [
+  null,           // default (theme color)
+  '#89b4fa',      // blue
+  '#a6e3a1',      // green
+  '#f9e2af',      // yellow
+  '#fab387',      // peach
+  '#f38ba8',      // red
+  '#cba6f7',      // mauve
+  '#94e2d5',      // teal
+  '#74c7ec',      // sapphire
+  '#f5c2e7',      // pink
+];
+
+function nextColor(current: string | null | undefined): string | null {
+  const normalized = current || null;
+  const idx = PRESET_COLORS.indexOf(normalized);
+  const nextIdx = (idx + 1) % PRESET_COLORS.length;
+  return PRESET_COLORS[nextIdx];
+}
 
 // ─── Drag State (module-level, not in EditorState since it's transient UI) ───
 
@@ -45,23 +67,44 @@ export function handleNormalInput(
 
   // ─── Keyboard ───
   if (event.type === 'key') {
-    // Ctrl+P: present mode
-    if (event.ctrl && event.key === 'p') {
+    // Present mode: Ctrl+P always, bare P when nothing selected
+    if ((event.ctrl && event.key === 'p') || (!event.ctrl && !state.selection && event.key === 'p')) {
       return { ...state, mode: 'presenting', selection: null, textEditState: null };
     }
 
-    // Ctrl+N: new slide
-    if (event.ctrl && event.key === 'n') {
+    // New slide: Ctrl+N always, bare N when nothing selected
+    if ((event.ctrl && event.key === 'n') || (!event.ctrl && !state.selection && event.key === 'n')) {
       const newSlide: Slide = { bg: null, elements: [] };
       const cmd = new AddSlideCommand(state.currentSlideIndex, newSlide);
       return ctx.commandStack.execute(cmd, state);
     }
 
-    // Ctrl+D: delete slide
+    // Delete slide: Ctrl+D
     if (event.ctrl && event.key === 'd') {
       if (state.file.slides.length <= 1) return state;
       const cmd = new DeleteSlideCommand(state.currentSlideIndex, slide);
       return ctx.commandStack.execute(cmd, state);
+    }
+
+    // Bare S: save (when nothing selected)
+    if (!event.ctrl && !state.selection && event.key === 's') {
+      ctx.save();
+      return { ...state, dirty: false };
+    }
+
+    // Bare E: edit title (when nothing selected)
+    if (!event.ctrl && !state.selection && event.key === 'e') {
+      const currentTitle = state.file.meta.title || '';
+      return {
+        ...state,
+        mode: 'prompt' as Mode,
+        promptState: {
+          label: 'Title',
+          value: currentTitle,
+          cursorPos: currentTitle.length,
+          purpose: { type: 'title' },
+        },
+      };
     }
 
     // Slide navigation
@@ -92,8 +135,9 @@ export function handleNormalInput(
       return { ...state, selection: null };
     }
 
-    // Element creation: Ctrl+T, Ctrl+R, Ctrl+B
-    if (event.ctrl && (event.key === 't' || event.key === 'r' || event.key === 'b')) {
+    // Element creation: Ctrl+T/R/B always, bare T/R/B when nothing selected
+    const isCreateKey = event.key === 't' || event.key === 'r' || event.key === 'b';
+    if (isCreateKey && (event.ctrl || !state.selection)) {
       const typeMap: Record<string, CreatingType> = { t: 'text', r: 'rect', b: 'terminal' };
       return {
         ...state,
@@ -152,7 +196,7 @@ export function handleNormalInput(
         return ctx.commandStack.executeCoalesced(cmd, state, 300);
       }
 
-      // Enter: edit text / configure terminal
+      // Enter: edit text / configure terminal command
       if (event.key === 'enter') {
         if (el.type === 'text') {
           const totalLen = el.content.reduce((sum, s) => sum + s.text.length, 0);
@@ -168,6 +212,52 @@ export function handleNormalInput(
               },
             },
           };
+        }
+        if (el.type === 'terminal') {
+          const term = el as TerminalElement;
+          return {
+            ...state,
+            mode: 'prompt' as Mode,
+            promptState: {
+              label: 'Command',
+              value: term.command,
+              cursorPos: term.command.length,
+              purpose: { type: 'terminalCommand', elementId: el.id },
+            },
+          };
+        }
+      }
+
+      // f: cycle foreground/text color
+      if (!event.ctrl && event.key === 'f') {
+        if (el.type === 'text') {
+          const textEl = el as TextElement;
+          const currentFg = textEl.content[0]?.fg || null;
+          const newFg = nextColor(currentFg);
+          const oldContent = textEl.content;
+          const newContent = textEl.content.map(s => ({
+            ...s,
+            fg: newFg || undefined,
+          })) as Span[];
+          const cmd = new SetTextContentCommand(el.id, oldContent, newContent);
+          return ctx.commandStack.execute(cmd, state);
+        }
+        if (el.type === 'rect') {
+          const rectEl = el as RectElement;
+          const currentColor = rectEl.borderColor;
+          const newColor = nextColor(currentColor);
+          const cmd = new ChangePropertyCommand(el.id, 'borderColor', currentColor, newColor);
+          return ctx.commandStack.execute(cmd, state);
+        }
+      }
+
+      // g: cycle background color
+      if (!event.ctrl && event.key === 'g') {
+        if (el.type === 'text' || el.type === 'rect') {
+          const currentBg = el.bg;
+          const newBg = nextColor(currentBg);
+          const cmd = new ChangePropertyCommand(el.id, 'bg', currentBg, newBg);
+          return ctx.commandStack.execute(cmd, state);
         }
       }
 

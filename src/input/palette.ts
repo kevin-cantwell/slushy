@@ -3,7 +3,7 @@
  * Fuzzy search over available actions.
  */
 
-import type { InputEvent, EditorState } from '../types.js';
+import type { InputEvent, EditorState, Mode } from '../types.js';
 import type { InputContext } from './router.js';
 
 export interface PaletteAction {
@@ -34,11 +34,21 @@ function getAllActions(_state: EditorState, _ctx: InputContext): PaletteAction[]
     { label: 'New Text Box', description: 'Create a text box element', action: (s) => ({ ...s, mode: 'creating' as const, creatingState: { elementType: 'text' as const, x: 35, y: 40, width: 30, height: 20, dragging: false } }) },
     { label: 'New Rectangle', description: 'Create a rectangle element', action: (s) => ({ ...s, mode: 'creating' as const, creatingState: { elementType: 'rect' as const, x: 35, y: 40, width: 30, height: 20, dragging: false } }) },
     { label: 'New Terminal Box', description: 'Create a terminal box element', action: (s) => ({ ...s, mode: 'creating' as const, creatingState: { elementType: 'terminal' as const, x: 35, y: 40, width: 30, height: 20, dragging: false } }) },
-    { label: 'New Slide', description: 'Add a slide after current', action: (s) => s },
+    { label: 'New Slide (N)', description: 'Add a slide after current', action: (s) => s },
     { label: 'Delete Slide', description: 'Remove current slide', action: (s) => s },
-    { label: 'Present', description: 'Start presentation mode', action: (s) => ({ ...s, mode: 'presenting' as const, selection: null, textEditState: null }) },
-    { label: 'Save', description: 'Save the file', action: (s, ctx) => { ctx.save(); return { ...s, dirty: false }; } },
-    { label: 'Quit', description: 'Exit Slushy', action: (s, ctx) => { ctx.quit(); return s; } },
+    { label: 'Present (P)', description: 'Start presentation mode', action: (s) => ({ ...s, mode: 'presenting' as const, selection: null, textEditState: null }) },
+    { label: 'Edit Title (E)', description: 'Change presentation title', action: (s) => ({
+      ...s,
+      mode: 'prompt' as Mode,
+      promptState: {
+        label: 'Title',
+        value: s.file.meta.title || '',
+        cursorPos: (s.file.meta.title || '').length,
+        purpose: { type: 'title' as const },
+      },
+    }) },
+    { label: 'Save (S)', description: 'Save the file', action: (s, ctx) => { ctx.save(); return { ...s, dirty: false }; } },
+    { label: 'Quit (Ctrl+Q)', description: 'Exit Slushy', action: (s, ctx) => { ctx.quit(); return s; } },
   ];
 }
 
@@ -75,7 +85,7 @@ export function handlePaletteInput(
     const action = palette.filtered[palette.selectedIndex];
     if (action) {
       const newState = action.action(state, ctx);
-      return { state: { ...newState, mode: newState.mode === 'presenting' || newState.mode === 'creating' ? newState.mode : 'normal' }, palette: null };
+      return { state: { ...newState, mode: newState.mode === 'presenting' || newState.mode === 'creating' || newState.mode === 'prompt' ? newState.mode : 'normal' }, palette: null };
     }
     return { state: { ...state, mode: 'normal' }, palette: null };
   }

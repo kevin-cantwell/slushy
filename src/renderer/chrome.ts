@@ -97,11 +97,12 @@ export function paintBottomBar(
         const el = slide?.elements.find(e => e.id === state.selection!.elementId);
         if (el) {
           const typeLabel = el.type === 'text' ? 'Text' : el.type === 'rect' ? 'Rect' : 'Terminal';
-          text = ` ${typeLabel} | ←↑↓→ move  Shift+Arrow resize  Del delete  [ ] z-order`;
+          text = ` ${typeLabel} | ←↑↓→ move  Shift+Arrow resize  Del delete  [ ] z-order  f color  g bg`;
           if (el.type === 'text') text += '  Enter edit';
+          if (el.type === 'terminal') text += '  Enter command';
         }
       } else {
-        text = ' Ctrl+T text  Ctrl+R rect  Ctrl+B term  Tab select  Ctrl+P present  Ctrl+S save';
+        text = ' T text  R rect  B term  N slide  P present  S save  E title  Tab select';
       }
       break;
     }
@@ -116,6 +117,9 @@ export function paintBottomBar(
       break;
     case 'command_palette':
       text = ' Type to search  Enter select  Esc cancel';
+      break;
+    case 'prompt':
+      // Prompt renders its own bottom bar content
       break;
   }
 

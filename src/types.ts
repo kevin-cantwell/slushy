@@ -105,7 +105,7 @@ export interface SlushyFile {
 
 // ─── Editor State ───
 
-export type Mode = 'normal' | 'text_editing' | 'creating' | 'presenting' | 'command_palette';
+export type Mode = 'normal' | 'text_editing' | 'creating' | 'presenting' | 'command_palette' | 'prompt';
 
 export type CreatingType = 'text' | 'rect' | 'terminal';
 
@@ -135,6 +135,17 @@ export interface CreatingState {
   dragStartRow?: number;
 }
 
+export type PromptPurpose =
+  | { type: 'terminalCommand'; elementId: string }
+  | { type: 'title' };
+
+export interface PromptState {
+  label: string;
+  value: string;
+  cursorPos: number;
+  purpose: PromptPurpose;
+}
+
 export interface EditorState {
   file: SlushyFile;
   filePath: string;
@@ -144,8 +155,8 @@ export interface EditorState {
   clipboard: Element | null;
   textEditState: TextEditState | null;
   creatingState: CreatingState | null;
+  promptState: PromptState | null;
   dirty: boolean; // unsaved changes
-  terminalCommand?: string; // temporary command input
 }
 
 // ─── Input Events ───
