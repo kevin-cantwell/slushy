@@ -16,6 +16,7 @@ export function createInitialState(file: SlushyFile, filePath: string): EditorSt
     textEditState: null,
     creatingState: null,
     promptState: null,
+    formatMenuState: null,
     dirty: false,
   };
 }

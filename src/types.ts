@@ -105,7 +105,7 @@ export interface SlushyFile {
 
 // ─── Editor State ───
 
-export type Mode = 'normal' | 'text_editing' | 'creating' | 'presenting' | 'command_palette' | 'prompt';
+export type Mode = 'normal' | 'text_editing' | 'creating' | 'presenting' | 'command_palette' | 'prompt' | 'format_menu';
 
 export type CreatingType = 'text' | 'rect' | 'terminal';
 
@@ -146,6 +146,11 @@ export interface PromptState {
   purpose: PromptPurpose;
 }
 
+export interface FormatMenuState {
+  section: number;    // 0=bg, 1=fg, 2=border
+  itemIndex: number;  // index within current section
+}
+
 export interface EditorState {
   file: SlushyFile;
   filePath: string;
@@ -156,6 +161,7 @@ export interface EditorState {
   textEditState: TextEditState | null;
   creatingState: CreatingState | null;
   promptState: PromptState | null;
+  formatMenuState: FormatMenuState | null;
   dirty: boolean; // unsaved changes
 }
 

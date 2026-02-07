@@ -2,7 +2,7 @@
  * Normal mode input handler.
  */
 
-import type { InputEvent, EditorState, Element, TextElement, RectElement, TerminalElement, CreatingType, Slide, Span, Mode } from '../types.js';
+import type { InputEvent, EditorState, Element, TextElement, RectElement, TerminalElement, CreatingType, Slide, Mode } from '../types.js';
 import type { InputContext } from './router.js';
 import { hitTest, getNextElementId, hitTestEdge } from '../core/selection.js';
 import { getCurrentSlide, getSelectedElement, generateId, clampElement, updateSlide, updateElement } from '../core/state.js';
@@ -15,22 +15,9 @@ import {
   AddSlideCommand,
   DeleteSlideCommand,
 } from '../core/commands/element.js';
-import { SetTextContentCommand, ChangePropertyCommand } from '../core/commands/text.js';
+import { ChangePropertyCommand } from '../core/commands/text.js';
 import { cellToPercent } from '../renderer/layout.js';
-
-// Catppuccin Mocha preset colors for cycling
-const PRESET_COLORS: (string | null)[] = [
-  null,           // default (theme color)
-  '#89b4fa',      // blue
-  '#a6e3a1',      // green
-  '#f9e2af',      // yellow
-  '#fab387',      // peach
-  '#f38ba8',      // red
-  '#cba6f7',      // mauve
-  '#94e2d5',      // teal
-  '#74c7ec',      // sapphire
-  '#f5c2e7',      // pink
-];
+import { PRESET_COLORS, createFormatMenuState } from './format-menu.js';
 
 function nextColor(current: string | null | undefined): string | null {
   const normalized = current || null;
@@ -228,26 +215,15 @@ export function handleNormalInput(
         }
       }
 
-      // f: cycle foreground/text color
+      // f: open format menu (for text/rect elements)
       if (!event.ctrl && event.key === 'f') {
-        if (el.type === 'text') {
-          const textEl = el as TextElement;
-          const currentFg = textEl.content[0]?.fg || null;
-          const newFg = nextColor(currentFg);
-          const oldContent = textEl.content;
-          const newContent = textEl.content.map(s => ({
-            ...s,
-            fg: newFg || undefined,
-          })) as Span[];
-          const cmd = new SetTextContentCommand(el.id, oldContent, newContent);
-          return ctx.commandStack.execute(cmd, state);
-        }
-        if (el.type === 'rect') {
-          const rectEl = el as RectElement;
-          const currentColor = rectEl.borderColor;
-          const newColor = nextColor(currentColor);
-          const cmd = new ChangePropertyCommand(el.id, 'borderColor', currentColor, newColor);
-          return ctx.commandStack.execute(cmd, state);
+        if (el.type === 'text' || el.type === 'rect') {
+          const menuState = createFormatMenuState(el as TextElement | RectElement);
+          return {
+            ...state,
+            mode: 'format_menu',
+            formatMenuState: menuState,
+          };
         }
       }
 

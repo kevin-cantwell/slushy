@@ -97,7 +97,7 @@ export function paintBottomBar(
         const el = slide?.elements.find(e => e.id === state.selection!.elementId);
         if (el) {
           const typeLabel = el.type === 'text' ? 'Text' : el.type === 'rect' ? 'Rect' : 'Terminal';
-          text = ` ${typeLabel} | ←↑↓→ move  Shift+Arrow resize  Del delete  [ ] z-order  f color  g bg`;
+          text = ` ${typeLabel} | ←↑↓→ move  Shift+Arrow resize  Del delete  [ ] z-order  f format  g bg`;
           if (el.type === 'text') text += '  Enter edit';
           if (el.type === 'terminal') text += '  Enter command';
         }
@@ -114,6 +114,9 @@ export function paintBottomBar(
       break;
     case 'presenting':
       text = ' ←→ navigate  Esc exit  Click terminal to focus';
+      break;
+    case 'format_menu':
+      text = ' ↑↓ section  ←→ pick  Esc close';
       break;
     case 'command_palette':
       text = ' Type to search  Enter select  Esc cancel';

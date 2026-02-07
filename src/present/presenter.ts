@@ -4,12 +4,10 @@
 
 import type { EditorState, InputEvent, Rect, TerminalElement } from '../types.js';
 import type { CellBuffer } from '../renderer/buffer.js';
-import { computeCanvasRect } from '../renderer/layout.js';
-import { paintElements } from '../renderer/painter.js';
 import { hitTest } from '../core/selection.js';
 import { paintBorder as paintBorderFn } from '../renderer/painter.js';
-import { isPtyAvailable, spawnPty, type PtyInstance } from '../terminal/pty-manager.js';
-import { createXtermInstance, isXtermAvailable, type XtermInstance } from '../terminal/xterm-bridge.js';
+import { spawnPty, type PtyInstance, ensurePtyLoaded } from '../terminal/pty-manager.js';
+import { createXtermInstance, isXtermAvailable, createTextBuffer, ensureXtermLoaded, type XtermInstance } from '../terminal/xterm-bridge.js';
 import { createFocusState, focusTerminal, unfocusTerminal, type TerminalFocusState } from '../terminal/focus.js';
 import { elementToCanvasRect } from '../renderer/layout.js';
 
@@ -17,15 +15,24 @@ interface ActiveTerminal {
   elementId: string;
   pty: PtyInstance | null;
   xterm: XtermInstance | null;
+  exited: boolean;
+  exitCode: number | null;
 }
 
 export class Presenter {
   private activeTerminals: ActiveTerminal[] = [];
   private focusState: TerminalFocusState = createFocusState();
   private markDirty: () => void;
+  private loaded = false;
 
   constructor(markDirty: () => void) {
     this.markDirty = markDirty;
+  }
+
+  private async ensureLoaded(): Promise<void> {
+    if (this.loaded) return;
+    this.loaded = true;
+    await Promise.all([ensurePtyLoaded(), ensureXtermLoaded()]);
   }
 
   /**
@@ -37,35 +44,53 @@ export class Presenter {
     const slide = state.file.slides[state.currentSlideIndex];
     if (!slide) return;
 
-    for (const el of slide.elements) {
+    // Ensure modules are loaded, then spawn terminals
+    this.ensureLoaded().then(() => {
+      this.spawnTerminals(slide.elements as any[], canvas);
+      this.markDirty();
+    });
+  }
+
+  private spawnTerminals(elements: any[], canvas: Rect): void {
+    for (const el of elements) {
       if (el.type !== 'terminal') continue;
 
       const rect = elementToCanvasRect(el.x, el.y, el.width, el.height, canvas);
-      const cols = Math.max(1, rect.cols - 2); // -2 for border
+      const cols = Math.max(1, rect.cols - 2);
       const rows = Math.max(1, rect.rows - 2);
 
+      // Create xterm instance (or text buffer fallback)
       let xterm: XtermInstance | null = null;
-      let pty: PtyInstance | null = null;
-
       if (isXtermAvailable()) {
         xterm = createXtermInstance(cols, rows);
       }
-
-      if (isPtyAvailable() && xterm) {
-        pty = spawnPty(el.command, cols, rows);
-        if (pty) {
-          pty.onData((data) => {
-            xterm?.write(data);
-            this.markDirty();
-          });
-        }
+      if (!xterm) {
+        xterm = createTextBuffer(cols, rows);
       }
 
-      this.activeTerminals.push({
+      // Spawn process
+      const pty = spawnPty(el.command, cols, rows);
+
+      const at: ActiveTerminal = {
         elementId: el.id,
         pty,
         xterm,
-      });
+        exited: false,
+        exitCode: null,
+      };
+
+      if (pty && xterm) {
+        pty.onData((data) => {
+          xterm!.write(data, () => this.markDirty());
+        });
+        pty.onExit((code) => {
+          at.exited = true;
+          at.exitCode = code;
+          this.markDirty();
+        });
+      }
+
+      this.activeTerminals.push(at);
     }
   }
 
@@ -103,13 +128,13 @@ export class Presenter {
       const borderColor = isFocused ? theme.accent : '#585b70';
       paintBorderFn(buf, rect, 'single', borderColor, theme.dimBg);
 
-      if (at.xterm) {
-        // Read xterm buffer into our cell buffer
-        const innerCol = rect.col + 1;
-        const innerRow = rect.row + 1;
-        const innerCols = rect.cols - 2;
-        const innerRows = rect.rows - 2;
+      const innerCol = rect.col + 1;
+      const innerRow = rect.row + 1;
+      const innerCols = rect.cols - 2;
+      const innerRows = rect.rows - 2;
 
+      if (at.xterm && at.pty) {
+        // Read xterm/text buffer into our cell buffer
         for (let r = 0; r < innerRows && r < at.xterm.rows; r++) {
           for (let c = 0; c < innerCols && c < at.xterm.cols; c++) {
             const cell = at.xterm.readCell(c, r);
@@ -127,14 +152,47 @@ export class Presenter {
             );
           }
         }
+
+        // Draw cursor
+        if (isFocused && !at.exited) {
+          const cx = at.xterm.cursorX;
+          const cy = at.xterm.cursorY;
+          if (cx >= 0 && cx < innerCols && cy >= 0 && cy < innerRows) {
+            const cursorCell = at.xterm.readCell(cx, cy);
+            buf.writeChar(
+              innerCol + cx,
+              innerRow + cy,
+              cursorCell.char === ' ' ? ' ' : cursorCell.char,
+              theme.dimBg,
+              theme.fg,
+              cursorCell.bold,
+              cursorCell.italic,
+              cursorCell.underline,
+            );
+          }
+        }
+
+        // Show exit status if process ended
+        if (at.exited) {
+          const exitMsg = ` exited (${at.exitCode}) `;
+          const msgCol = rect.col + Math.max(1, Math.floor((rect.cols - exitMsg.length) / 2));
+          buf.writeString(msgCol, rect.row + rect.rows - 1, exitMsg, '#f38ba8', theme.dimBg, true);
+        }
+
+        // Focus indicator
+        if (isFocused) {
+          const hint = at.pty.isPty ? ' interactive ' : ' stdin → process ';
+          buf.writeString(rect.col + 2, rect.row, hint, theme.accent, theme.dimBg, true);
+        }
       } else {
-        // No xterm — show placeholder
-        const msg = isPtyAvailable()
-          ? `▶ ${el.command}`
-          : 'Install node-pty for live terminals';
+        // No PTY spawned — show error
+        const msg = 'Failed to start command';
+        const cmdMsg = `$ ${el.command}`;
         const msgCol = rect.col + Math.max(1, Math.floor((rect.cols - msg.length) / 2));
-        const msgRow = rect.row + Math.floor(rect.rows / 2);
-        buf.writeString(msgCol, msgRow, msg.slice(0, rect.cols - 2), theme.fg, theme.dimBg);
+        const cmdCol = rect.col + Math.max(1, Math.floor((rect.cols - cmdMsg.length) / 2));
+        const midRow = rect.row + Math.floor(rect.rows / 2);
+        buf.writeString(cmdCol, midRow - 1, cmdMsg.slice(0, rect.cols - 2), theme.fg, theme.dimBg);
+        buf.writeString(msgCol, midRow + 1, msg.slice(0, rect.cols - 2), '#f38ba8', theme.dimBg);
       }
     }
   }
@@ -159,7 +217,6 @@ export class Presenter {
 
         const at = this.activeTerminals.find(t => t.elementId === this.focusState.focusedElementId);
         if (at?.pty) {
-          // Convert key event to terminal input
           const input = keyEventToTerminalInput(event);
           if (input) at.pty.write(input);
         }
@@ -230,7 +287,6 @@ function keyEventToTerminalInput(event: { type: 'key'; key: string; ctrl: boolea
     case 'enter': return '\r';
     case 'backspace': return '\x7f';
     case 'tab': return '\t';
-    case 'escape': return '\x1b';
     case 'up': return '\x1b[A';
     case 'down': return '\x1b[B';
     case 'right': return '\x1b[C';

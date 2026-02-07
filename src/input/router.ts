@@ -7,6 +7,7 @@ import type { InputEvent, EditorState } from '../types.js';
 import { handleNormalInput } from './normal.js';
 import { handleTextEditInput } from './text-edit.js';
 import { handleCreatingInput } from './creating.js';
+import { handleFormatMenuInput } from './format-menu.js';
 import type { Rect } from '../types.js';
 import type { CommandStack } from '../core/commands.js';
 
@@ -51,6 +52,8 @@ export function routeInput(
       return handleTextEditInput(event, state, ctx);
     case 'creating':
       return handleCreatingInput(event, state, ctx);
+    case 'format_menu':
+      return handleFormatMenuInput(event, state, ctx);
     case 'presenting':
       // Handled separately in presenter
       return state;

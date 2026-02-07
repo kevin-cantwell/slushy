@@ -16,6 +16,7 @@ import { saveFile } from './file/io.js';
 import { Presenter } from './present/presenter.js';
 import { handlePaletteInput, createPaletteState, type PaletteState } from './input/palette.js';
 import { handlePromptInput } from './input/prompt.js';
+import { PRESET_COLORS, BORDER_STYLES } from './input/format-menu.js';
 import type { SlushyFile } from './types.js';
 
 export class App {
@@ -187,6 +188,11 @@ export class App {
       this.renderPalette();
     }
 
+    // Paint format menu overlay
+    if (this.state.mode === 'format_menu' && this.state.formatMenuState) {
+      this.renderFormatMenu();
+    }
+
     // Paint prompt in bottom bar
     if (this.state.mode === 'prompt' && this.state.promptState) {
       this.renderPrompt();
@@ -234,6 +240,97 @@ export class App {
       this.buf.fillRect(col + 1, itemRow, width - 2, 1, ' ', fg, bg);
       this.buf.writeString(col + 2, itemRow, action.label.slice(0, width - 4), fg, bg, isSelected);
     }
+  }
+
+  private renderFormatMenu(): void {
+    const menu = this.state.formatMenuState;
+    if (!menu) return;
+    const theme = this.state.file.theme;
+
+    const sectionLabels = ['Background', 'Text Color', 'Border'];
+    const width = Math.min(42, this.buf.cols - 4);
+    const height = 10; // border + 3 sections * 2 lines + hint + border
+    const col = Math.floor((this.buf.cols - width) / 2);
+    const row = Math.max(2, Math.floor((this.buf.rows - height) / 3));
+    const panelBg = '#1e1e2e';
+    const dimBg = '#313244';
+    const activeBg = '#45475a';
+
+    // Background fill
+    this.buf.fillRect(col, row, width, height, ' ', theme.fg, panelBg);
+
+    // Border
+    paintBorder(this.buf, { col, row, cols: width, rows: height }, 'rounded', theme.accent, panelBg);
+
+    // Title
+    const title = ' Format ';
+    const titleCol = col + Math.floor((width - title.length) / 2);
+    this.buf.writeString(titleCol, row, title, theme.accent, panelBg, true);
+
+    // Render each section
+    for (let s = 0; s < 3; s++) {
+      const labelRow = row + 1 + s * 2;
+      const swatchRow = labelRow + 1;
+      const isActive = menu.section === s;
+
+      // Section label with ▸ marker for active section
+      const marker = isActive ? '▸ ' : '  ';
+      const labelFg = isActive ? theme.accent : '#585b70';
+      // Highlight the entire label row for active section
+      if (isActive) {
+        this.buf.fillRect(col + 1, labelRow, width - 2, 1, ' ', labelFg, dimBg);
+      }
+      this.buf.writeString(col + 2, labelRow, marker + sectionLabels[s], labelFg, isActive ? dimBg : panelBg, isActive);
+
+      if (s < 2) {
+        // Color swatches (bg and fg sections)
+        for (let i = 0; i < PRESET_COLORS.length; i++) {
+          const color = PRESET_COLORS[i];
+          const swatchCol = col + 3 + i * 3;
+          if (swatchCol + 2 >= col + width - 1) break;
+
+          const isSelected = isActive && menu.itemIndex === i;
+
+          if (color === null) {
+            // "none" swatch
+            const fg = isSelected ? '#1e1e2e' : '#585b70';
+            const bg = isSelected ? theme.accent : panelBg;
+            this.buf.writeString(swatchCol, swatchRow, ' ∅ ', fg, bg, isSelected);
+          } else {
+            // Color swatch — use the color as background for high visibility
+            if (isSelected) {
+              // Selected: bright accent brackets + color block bg
+              this.buf.writeChar(swatchCol, swatchRow, '▸', theme.accent, panelBg);
+              this.buf.writeChar(swatchCol + 1, swatchRow, ' ', null, color);
+              this.buf.writeChar(swatchCol + 2, swatchRow, '◂', theme.accent, panelBg);
+            } else {
+              this.buf.writeChar(swatchCol, swatchRow, ' ', null, panelBg);
+              this.buf.writeChar(swatchCol + 1, swatchRow, ' ', null, isActive ? color : activeBg);
+              this.buf.writeChar(swatchCol + 2, swatchRow, ' ', null, panelBg);
+            }
+          }
+        }
+      } else {
+        // Border styles section
+        const borderLabels = ['none', ' ─ ', ' ═ ', ' ╭ ', ' ┏ '];
+        let x = col + 3;
+        for (let i = 0; i < BORDER_STYLES.length; i++) {
+          const label = borderLabels[i];
+          if (x + label.length >= col + width - 1) break;
+
+          const isSelected = isActive && menu.itemIndex === i;
+          const fg = isSelected ? '#1e1e2e' : (isActive ? theme.fg : '#585b70');
+          const bg = isSelected ? theme.accent : panelBg;
+          this.buf.writeString(x, swatchRow, label, fg, bg, isSelected);
+          x += label.length + 1;
+        }
+      }
+    }
+
+    // Navigation hint at bottom
+    const hint = '←→ pick  ↑↓ section  Esc close';
+    const hintCol = col + Math.floor((width - hint.length) / 2);
+    this.buf.writeString(hintCol, row + height - 1, hint, '#585b70', panelBg);
   }
 
   private renderPrompt(): void {
